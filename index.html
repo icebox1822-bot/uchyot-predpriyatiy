@@ -1,0 +1,174 @@
+﻿<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Учёт предприятий</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 10px;
+            text-align: center;
+        }
+
+        table {
+            border-collapse: collapse;
+            margin: 10px auto;
+            width: 80%;
+            font-size: 14px;
+        }
+
+        td, th {
+            border: 1px solid #ccc;
+            padding: 4px 6px;
+            text-align: center;
+        }
+
+        select {
+            padding: 2px;
+            font-size: 12px;
+        }
+
+        .green {
+            background: #00b050;
+            color: #fff;
+        }
+
+        .red {
+            background: #ff0000;
+            color: #fff;
+        }
+
+        .orange {
+            background: #ffc000;
+            color: #000;
+        }
+
+        button {
+            margin-top: 5px;
+            padding: 4px 8px;
+            font-size: 12px;
+        }
+
+        #chartContainer {
+            width: 720px;
+            height: 720px;
+            margin: 0 auto;
+        }
+    </style>
+</head>
+<body>
+    <h2>Учёт статусов предприятий</h2>
+
+    <div id="chartContainer">
+        <canvas id="statusChart"></canvas>
+    </div>
+
+    <button onclick="addRow()">Добавить предприятие</button>
+
+    <table id="peopleTable">
+        <tr>
+            <th>Код</th>
+            <th>Наименование предприятия</th>
+            <th>Телефон / Адрес</th>
+            <th>Контактное лицо</th>
+            <th>Есть котёл?</th>
+            <th>Знают про запрет?</th>
+            <th>Действия (модернизация)</th>
+            <th>Статус</th>
+        </tr>
+        <tr>
+            <td>001</td>
+            <td>ООО «Тепло»</td>
+            <td>+7 900 123-45-67, ул. Ленина 10</td>
+            <td>Иванов И.И.</td>
+            <td>Да</td>
+            <td>Да</td>
+            <td>Согласны на модернизацию</td>
+            <td>
+                <select onchange="updateStatus(this)">
+                    <option value="green" selected>Перешёл</option>
+                    <option value="red">Не перешёл / нет связи</option>
+                    <option value="orange">Автоматы (неизвестно)</option>
+                </select>
+            </td>
+        </tr>
+        <tr>
+            <td>002</td>
+            <td>ЗАО «Энергия»</td>
+            <td>+7 900 234-56-78, ул. Кирова 5</td>
+            <td>Петров П.П.</td>
+            <td>Нет</td>
+            <td>Нет</td>
+            <td>Отказались</td>
+            <td>
+                <select onchange="updateStatus(this)">
+                    <option value="green">Перешёл</option>
+                    <option value="red" selected>Не перешёл / нет связи</option>
+                    <option value="orange">Автоматы (неизвестно)</option>
+                </select>
+            </td>
+        </tr>
+    </table>
+
+    <script>
+        function getData() {
+            const counts = { green: 0, red: 0, orange: 0 };
+            document.querySelectorAll("#peopleTable select").forEach(sel => {
+                counts[sel.value]++;
+            });
+            return counts;
+        }
+
+        function updateChart() {
+            const data = getData();
+            statusChart.data.datasets[0].data = [data.green, data.red, data.orange];
+            statusChart.update();
+        }
+
+        function updateStatus(select) {
+            select.className = "";
+            select.classList.add(select.value);
+            updateChart();
+        }
+
+        function addRow() {
+            const table = document.getElementById('peopleTable');
+            const row = table.insertRow(-1);
+            for (let i = 0; i < 7; i++) {
+                const cell = row.insertCell(i);
+                cell.contentEditable = true;
+            }
+            const statusCell = row.insertCell(7);
+            const select = document.createElement('select');
+            select.innerHTML = `
+            <option value="green">Перешёл</option>
+            <option value="red" selected>Не перешёл / нет связи</option>
+            <option value="orange">Автоматы (неизвестно)</option>
+          `;
+            select.onchange = () => updateStatus(select);
+            statusCell.appendChild(select);
+            updateStatus(select);
+        }
+
+        const ctx = document.getElementById('statusChart');
+        const statusChart = new Chart(ctx, {
+            type: 'pie',
+            data: {
+                labels: ['Перешли (зелёные)', 'Не перешли / нет связи (красные)', 'Автоматы (оранжевые)'],
+                datasets: [{
+                    data: [],
+                    backgroundColor: ['#00b050', '#ff0000', '#ffc000']
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { position: 'bottom', labels: { font: { size: 10 } } } }
+            }
+        });
+
+        document.querySelectorAll("#peopleTable select").forEach(sel => updateStatus(sel));
+    </script>
+</body>
+</html>
